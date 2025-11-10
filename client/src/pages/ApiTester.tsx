@@ -11,6 +11,7 @@ import { BlogForm } from "@/components/BlogForm";
 import { GroupForm } from "@/components/GroupForm";
 import { FriendsForm } from "@/components/FriendsForm";
 import { TagsForm } from "@/components/TagsForm";
+import { PostEditForm } from "@/components/PostEditForm";
 import { ResponseViewer } from "@/components/ResponseViewer";
 
 interface Response {
@@ -116,6 +117,13 @@ export default function ApiTester() {
             <PostContentForm
               onResponse={(response, request) =>
                 addResponse("/PC", request, response)
+              }
+              authToken={authToken}
+            />
+            
+            <PostEditForm
+              onResponse={(response, request) =>
+                addResponse("/PE", request, response)
               }
               authToken={authToken}
             />
