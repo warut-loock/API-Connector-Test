@@ -23,7 +23,7 @@ export function ResponseViewer({ responses, onClear }: Props) {
       totalResponses: responses.length,
       responses: responses.map(r => ({
         ...r,
-        statusCode: r.response.RC || r.response.C,
+        statusCode: r.response.RC ?? r.response.C,
         success: r.response.RC === 0 || r.response.C === 0,
       })),
     };
