@@ -151,18 +151,20 @@ export default function ApiTester() {
       const duration = Math.round(performance.now() - startTime);
       const err = error as Error;
       
+      // Note: Browsers cannot distinguish between CORS and other network failures programmatically
+      // Both throw "TypeError: Failed to fetch", so we classify as 'network' and mention CORS as possible cause
       let errorType: 'network' | 'cors' | 'timeout' = 'network';
       let errorMessage = "Netzwerkfehler: " + err.message;
 
-      if (err.name === 'TypeError' && err.message.includes('fetch')) {
-        errorType = 'cors';
-        errorMessage = "CORS-Fehler: Server erlaubt keine Cross-Origin Requests. Prüfen Sie die Server-Konfiguration (Access-Control-Allow-Origin Header).";
-      } else if (err.message.includes('timeout') || err.message.includes('aborted')) {
+      if (err.name === 'AbortError' || err.message.toLowerCase().includes('aborted')) {
         errorType = 'timeout';
-        errorMessage = "Timeout: Server antwortet nicht. Prüfen Sie ob die API erreichbar ist.";
-      } else if (err.message.includes('Failed to fetch')) {
+        errorMessage = "Timeout: Anfrage abgebrochen. Der Server antwortet nicht innerhalb der Zeit.";
+      } else if (err.name === 'TypeError' && err.message.includes('Failed to fetch')) {
         errorType = 'network';
-        errorMessage = "Netzwerkfehler: Server nicht erreichbar. Mögliche Ursachen:\n• Server ist offline\n• CORS nicht konfiguriert\n• Netzwerkverbindung unterbrochen\n• Firewall blockiert die Anfrage";
+        errorMessage = "Netzwerkfehler: Server nicht erreichbar. Mögliche Ursachen:\n• Server ist offline\n• CORS nicht konfiguriert (Cross-Origin Requests blockiert)\n• Netzwerkverbindung unterbrochen\n• Firewall blockiert die Anfrage";
+      } else if (err.name === 'TypeError') {
+        errorType = 'network';
+        errorMessage = "Netzwerkfehler: " + err.message;
       }
 
       const errorResponse = { M: errorMessage };
