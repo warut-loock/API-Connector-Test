@@ -1,6 +1,7 @@
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { CheckCircle, XCircle, AlertCircle } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { CheckCircle, XCircle, AlertCircle, Download, Trash2 } from "lucide-react";
 import { ERROR_CODES } from "@shared/api-types";
 
 interface Response {
@@ -12,9 +13,31 @@ interface Response {
 
 interface Props {
   responses: Response[];
+  onClear?: () => void;
 }
 
-export function ResponseViewer({ responses }: Props) {
+export function ResponseViewer({ responses, onClear }: Props) {
+  const exportResponses = () => {
+    const exportData = {
+      exportDate: new Date().toISOString(),
+      totalResponses: responses.length,
+      responses: responses.map(r => ({
+        ...r,
+        statusCode: r.response.RC || r.response.C,
+        success: r.response.RC === 0 || r.response.C === 0,
+      })),
+    };
+
+    const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `api-test-results-${new Date().toISOString().split("T")[0]}.json`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
   const getErrorMessage = (endpoint: string, errorCode: number): string | null => {
     const endpointMap: Record<string, any> = {
       "/R": ERROR_CODES.REGISTRATION,
@@ -53,6 +76,29 @@ export function ResponseViewer({ responses }: Props) {
 
   return (
     <div className="space-y-4">
+      <div className="flex gap-2 justify-end">
+        <Button 
+          onClick={exportResponses} 
+          variant="outline"
+          className="gap-2"
+          data-testid="button-export-responses"
+        >
+          <Download className="h-4 w-4" />
+          Exportieren ({responses.length})
+        </Button>
+        {onClear && (
+          <Button 
+            onClick={onClear} 
+            variant="destructive"
+            className="gap-2"
+            data-testid="button-clear-responses"
+          >
+            <Trash2 className="h-4 w-4" />
+            Alle löschen
+          </Button>
+        )}
+      </div>
+
       {responses.slice().reverse().map((item, index) => {
         const status = getStatusColor(item.response);
         const errorCode = item.response.RC || item.response.C;

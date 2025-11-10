@@ -419,7 +419,7 @@ export function PostEditForm({ onResponse, authToken }: Props) {
               {Object.entries(permissions).map(([type, ids]) => (
                 <div key={type} className="flex items-center justify-between p-2 bg-muted rounded" data-testid={`perm-pe-${type}`}>
                   <span className="text-sm">
-                    {type}: {PERMISSION_TYPES[type as keyof typeof PERMISSION_TYPES]} → [{ids.join(", ")}]
+                    {type}: {PERMISSION_TYPES[Number(type) as keyof typeof PERMISSION_TYPES]} → [{ids.join(", ")}]
                   </span>
                   <X
                     className="h-4 w-4 cursor-pointer"
@@ -458,7 +458,7 @@ export function PostEditForm({ onResponse, authToken }: Props) {
               {Object.entries(sendTo).map(([type, value]) => (
                 <div key={type} className="flex items-center justify-between p-2 bg-muted rounded" data-testid={`send-pe-${type}`}>
                   <span className="text-sm">
-                    {type}: {SEND_TYPES[type as keyof typeof SEND_TYPES]} → {Array.isArray(value) ? `[${value.join(", ")}]` : value}
+                    {type}: {SEND_TYPES[Number(type) as keyof typeof SEND_TYPES]} → {Array.isArray(value) ? `[${value.join(", ")}]` : value}
                   </span>
                   <X
                     className="h-4 w-4 cursor-pointer"
@@ -497,7 +497,7 @@ export function PostEditForm({ onResponse, authToken }: Props) {
               {Object.entries(whereToPut).map(([type, ids]) => (
                 <div key={type} className="flex items-center justify-between p-2 bg-muted rounded" data-testid={`where-pe-${type}`}>
                   <span className="text-sm">
-                    {type}: {WHERE_TO_PUT_TYPES[type as keyof typeof WHERE_TO_PUT_TYPES]} → [{ids.join(", ")}]
+                    {type}: {WHERE_TO_PUT_TYPES[Number(type) as keyof typeof WHERE_TO_PUT_TYPES]} → [{ids.join(", ")}]
                   </span>
                   <X
                     className="h-4 w-4 cursor-pointer"

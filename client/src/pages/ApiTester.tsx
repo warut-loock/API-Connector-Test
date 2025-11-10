@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Shield, FileText, Eye, User, BookOpen, Users, UserPlus, Tag } from "lucide-react";
 import { RegistrationForm } from "@/components/RegistrationForm";
@@ -21,14 +21,43 @@ interface Response {
   timestamp: string;
 }
 
+const STORAGE_KEY = "api-tester-responses";
+
 export default function ApiTester() {
   const [responses, setResponses] = useState<Response[]>([]);
   const [authToken, setAuthToken] = useState("");
   const [refreshToken, setRefreshToken] = useState("");
 
+  useEffect(() => {
+    try {
+      const stored = localStorage.getItem(STORAGE_KEY);
+      if (stored) {
+        const parsed = JSON.parse(stored);
+        setResponses(parsed);
+      }
+    } catch (error) {
+      console.error("Fehler beim Laden der History:", error);
+    }
+  }, []);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(responses));
+    } catch (error) {
+      console.error("Fehler beim Speichern der History:", error);
+    }
+  }, [responses]);
+
   const addResponse = (endpoint: string, request: any, response: any) => {
     const timestamp = new Date().toLocaleString("de-DE");
     setResponses([...responses, { endpoint, request, response, timestamp }]);
+  };
+
+  const clearResponses = () => {
+    if (confirm("Möchten Sie wirklich alle gespeicherten Antworten löschen?")) {
+      setResponses([]);
+      localStorage.removeItem(STORAGE_KEY);
+    }
   };
 
   const handleTokensReceived = (auth: string, refresh: string) => {
@@ -175,7 +204,7 @@ export default function ApiTester() {
           </TabsContent>
 
           <TabsContent value="responses">
-            <ResponseViewer responses={responses} />
+            <ResponseViewer responses={responses} onClear={clearResponses} />
           </TabsContent>
         </Tabs>
       </div>
