@@ -15,9 +15,16 @@ import { PERMISSION_TYPES, SEND_TYPES, WHERE_TO_PUT_TYPES } from "@shared/api-ty
 interface Props {
   onResponse: (response: PostContentResponse, request: PostContentRequest) => void;
   authToken?: string;
+  executeRequest?: <T = any>(
+    endpoint: string,
+    url: string,
+    method: string,
+    payload?: any,
+    options?: { authToken?: string; skipAuth?: boolean }
+  ) => Promise<T | null>;
 }
 
-export function PostContentForm({ onResponse, authToken }: Props) {
+export function PostContentForm({ onResponse, authToken, executeRequest }: Props) {
   const [loading, setLoading] = useState(false);
   const [contentType, setContentType] = useState<"text" | "link" | "audio" | "video">("text");
   const [file, setFile] = useState<File | null>(null);
@@ -144,19 +151,31 @@ export function PostContentForm({ onResponse, authToken }: Props) {
         });
       }
 
-      const response = await fetch("https://appdev1.mkdev.eu/rapi.v1/PC", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(requestBody),
-      });
+      if (executeRequest) {
+        await executeRequest<PostContentResponse>(
+          "/PC",
+          "https://appdev1.mkdev.eu/rapi.v1/PC",
+          "POST",
+          requestBody,
+          { authToken: formData.A || undefined }
+        );
+      } else {
+        const response = await fetch("https://appdev1.mkdev.eu/rapi.v1/PC", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(requestBody),
+        });
 
-      const data: PostContentResponse = await response.json();
-      onResponse(data, requestBody);
+        const data: PostContentResponse = await response.json();
+        onResponse(data, requestBody);
+      }
     } catch (error) {
-      onResponse(
-        { RC: -1, M: "Netzwerkfehler: " + (error as Error).message },
-        { A: formData.A, C: formData.C }
-      );
+      if (!executeRequest) {
+        onResponse(
+          { RC: -1, M: "Netzwerkfehler: " + (error as Error).message },
+          { A: formData.A, C: formData.C }
+        );
+      }
     } finally {
       setLoading(false);
     }
@@ -180,7 +199,7 @@ export function PostContentForm({ onResponse, authToken }: Props) {
       <form onSubmit={handleSubmit} className="space-y-6">
         <div className="space-y-1">
           <Label htmlFor="post-auth-token" className="text-sm font-medium">
-            Auth-Token *
+            Auth-Token {!executeRequest && "*"}
           </Label>
           <div className="relative">
             <Key className="absolute left-3 top-2.5 h-5 w-5 text-muted-foreground" />
@@ -189,11 +208,14 @@ export function PostContentForm({ onResponse, authToken }: Props) {
               value={formData.A}
               onChange={(e) => setFormData({ ...formData, A: e.target.value })}
               className="pl-10 font-mono text-sm"
-              placeholder="Auth-Token aus Login"
-              required
+              placeholder="Auth-Token aus Login (optional)"
+              required={!executeRequest}
               data-testid="input-post-auth-token"
             />
           </div>
+          <p className="text-xs text-muted-foreground">
+            Optional - Test auch ohne Token möglich
+          </p>
         </div>
 
         <div className="space-y-1">

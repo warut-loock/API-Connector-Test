@@ -9,9 +9,16 @@ import type { LoginRequest, LoginResponse } from "@shared/api-types";
 interface Props {
   onResponse: (response: LoginResponse, request: LoginRequest) => void;
   onTokensReceived?: (authToken: string, refreshToken: string) => void;
+  executeRequest?: <T = any>(
+    endpoint: string,
+    url: string,
+    method: string,
+    payload?: any,
+    options?: { authToken?: string; skipAuth?: boolean }
+  ) => Promise<T | null>;
 }
 
-export function LoginForm({ onResponse, onTokensReceived }: Props) {
+export function LoginForm({ onResponse, onTokensReceived, executeRequest }: Props) {
   const [loading, setLoading] = useState(false);
   const [formData, setFormData] = useState<LoginRequest>({
     U: "",
@@ -46,25 +53,42 @@ export function LoginForm({ onResponse, onTokensReceived }: Props) {
     setLoading(true);
 
     try {
-      const response = await fetch("https://appdev1.mkdev.eu/rapi.v1/L", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(formData),
-      });
+      if (executeRequest) {
+        const data = await executeRequest<LoginResponse>(
+          "/L",
+          "https://appdev1.mkdev.eu/rapi.v1/L",
+          "POST",
+          formData,
+          { skipAuth: true }
+        );
+        
+        if (data?.A && data?.T) {
+          setTokens({ auth: data.A, refresh: data.T });
+          onTokensReceived?.(data.A, data.T);
+        }
+      } else {
+        const response = await fetch("https://appdev1.mkdev.eu/rapi.v1/L", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(formData),
+        });
 
-      const data: LoginResponse = await response.json();
-      
-      if (data.A && data.T) {
-        setTokens({ auth: data.A, refresh: data.T });
-        onTokensReceived?.(data.A, data.T);
+        const data: LoginResponse = await response.json();
+        
+        if (data.A && data.T) {
+          setTokens({ auth: data.A, refresh: data.T });
+          onTokensReceived?.(data.A, data.T);
+        }
+        
+        onResponse(data, formData);
       }
-      
-      onResponse(data, formData);
     } catch (error) {
-      onResponse(
-        { M: "Netzwerkfehler: " + (error as Error).message },
-        formData
-      );
+      if (!executeRequest) {
+        onResponse(
+          { M: "Netzwerkfehler: " + (error as Error).message },
+          formData
+        );
+      }
     } finally {
       setLoading(false);
     }

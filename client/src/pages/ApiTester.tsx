@@ -1,6 +1,8 @@
 import { useState, useEffect } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Shield, FileText, Eye, User, BookOpen, Users, UserPlus, Tag } from "lucide-react";
+import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Shield, FileText, Eye, User, BookOpen, Users, UserPlus, Tag, Loader2 } from "lucide-react";
 import { RegistrationForm } from "@/components/RegistrationForm";
 import { EmailConfirmation } from "@/components/EmailConfirmation";
 import { LoginForm } from "@/components/LoginForm";
@@ -19,6 +21,9 @@ interface Response {
   response: any;
   endpoint: string;
   timestamp: string;
+  url?: string;
+  method?: string;
+  headers?: Record<string, string>;
 }
 
 const STORAGE_KEY = "api-tester-responses";
@@ -27,6 +32,13 @@ export default function ApiTester() {
   const [responses, setResponses] = useState<Response[]>([]);
   const [authToken, setAuthToken] = useState("");
   const [refreshToken, setRefreshToken] = useState("");
+  const [activeTab, setActiveTab] = useState("auth");
+  const [currentRequest, setCurrentRequest] = useState<{
+    endpoint: string;
+    url: string;
+    method: string;
+    payload: any;
+  } | null>(null);
 
   useEffect(() => {
     try {
@@ -48,9 +60,85 @@ export default function ApiTester() {
     }
   }, [responses]);
 
+  const executeRequest = async <T = any,>(
+    endpoint: string,
+    url: string,
+    method: string,
+    payload?: any,
+    options?: { authToken?: string; skipAuth?: boolean }
+  ): Promise<T | null> => {
+    const headers: Record<string, string> = {};
+    
+    if (payload && method !== "GET") {
+      headers["Content-Type"] = "application/json";
+    }
+    
+    if (options?.authToken && !options?.skipAuth) {
+      headers["Authorization"] = `Bearer ${options.authToken}`;
+    }
+
+    setCurrentRequest({
+      endpoint,
+      url,
+      method,
+      payload: payload || null,
+    });
+
+    try {
+      const fetchOptions: RequestInit = {
+        method,
+        headers,
+      };
+
+      if (payload && method !== "GET") {
+        fetchOptions.body = JSON.stringify(payload);
+      }
+
+      const response = await fetch(url, fetchOptions);
+      let data: T;
+
+      try {
+        data = await response.json();
+      } catch {
+        data = { M: "Ungültige JSON-Antwort vom Server" } as T;
+      }
+
+      const timestamp = new Date().toLocaleString("de-DE");
+      setResponses(prev => [...prev, { 
+        endpoint, 
+        request: payload || {}, 
+        response: data, 
+        timestamp,
+        url,
+        method,
+        headers,
+      }]);
+      setCurrentRequest(null);
+      setActiveTab("responses");
+
+      return data;
+    } catch (error) {
+      const errorResponse = { M: "Netzwerkfehler: " + (error as Error).message };
+      const timestamp = new Date().toLocaleString("de-DE");
+      setResponses(prev => [...prev, { 
+        endpoint, 
+        request: payload || {}, 
+        response: errorResponse, 
+        timestamp,
+        url,
+        method,
+        headers,
+      }]);
+      setCurrentRequest(null);
+      setActiveTab("responses");
+
+      return null;
+    }
+  };
+
   const addResponse = (endpoint: string, request: any, response: any) => {
     const timestamp = new Date().toLocaleString("de-DE");
-    setResponses([...responses, { endpoint, request, response, timestamp }]);
+    setResponses(prev => [...prev, { endpoint, request, response, timestamp }]);
   };
 
   const clearResponses = () => {
@@ -77,7 +165,27 @@ export default function ApiTester() {
       </div>
 
       <div className="max-w-6xl mx-auto px-4 md:px-6 py-8">
-        <Tabs defaultValue="auth" className="space-y-6">
+        {currentRequest && (
+          <Card className="p-4 mb-6 bg-blue-50 dark:bg-blue-950/20 border-blue-200 dark:border-blue-800">
+            <div className="flex items-start gap-3">
+              <Loader2 className="h-5 w-5 animate-spin text-blue-600 mt-0.5" />
+              <div className="flex-1 space-y-2">
+                <div className="flex items-center gap-2">
+                  <Badge variant="outline" className="font-mono">{currentRequest.method}</Badge>
+                  <span className="text-sm font-semibold">{currentRequest.endpoint}</span>
+                </div>
+                <div className="text-xs font-mono text-muted-foreground break-all">
+                  {currentRequest.url}
+                </div>
+                <div className="text-xs bg-muted/50 rounded p-2 font-mono">
+                  <pre>{JSON.stringify(currentRequest.payload, null, 2)}</pre>
+                </div>
+              </div>
+            </div>
+          </Card>
+        )}
+
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
           <TabsList className="grid w-full grid-cols-4 lg:grid-cols-8 gap-1" data-testid="tabs-navigation">
             <TabsTrigger value="auth" className="flex items-center gap-2" data-testid="tab-main-auth">
               <Shield className="h-4 w-4" />
@@ -131,6 +239,7 @@ export default function ApiTester() {
                 addResponse("/L", request, response)
               }
               onTokensReceived={handleTokensReceived}
+              executeRequest={executeRequest}
             />
 
             <TokenRefreshForm
@@ -148,6 +257,7 @@ export default function ApiTester() {
                 addResponse("/PC", request, response)
               }
               authToken={authToken}
+              executeRequest={executeRequest}
             />
             
             <PostEditForm

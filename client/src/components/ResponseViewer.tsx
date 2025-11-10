@@ -9,6 +9,9 @@ interface Response {
   response: any;
   endpoint: string;
   timestamp: string;
+  url?: string;
+  method?: string;
+  headers?: Record<string, string>;
 }
 
 interface Props {
@@ -166,6 +169,39 @@ export function ResponseViewer({ responses, onClear }: Props) {
               <div className="mt-4 pt-4 border-t">
                 <h4 className="text-sm font-medium text-muted-foreground mb-2">Nachricht</h4>
                 <p className="text-sm">{item.response.M}</p>
+              </div>
+            )}
+
+            {(item.url || item.method || item.headers) && (
+              <div className="mt-4 pt-4 border-t">
+                <h4 className="text-sm font-medium text-muted-foreground mb-3">Debug-Informationen</h4>
+                <div className="space-y-2 text-xs">
+                  {item.method && (
+                    <div className="flex gap-2">
+                      <span className="text-muted-foreground font-medium min-w-20">HTTP-Methode:</span>
+                      <Badge variant="outline" className="font-mono text-xs">{item.method}</Badge>
+                    </div>
+                  )}
+                  {item.url && (
+                    <div className="flex gap-2">
+                      <span className="text-muted-foreground font-medium min-w-20">URL:</span>
+                      <span className="font-mono text-xs break-all">{item.url}</span>
+                    </div>
+                  )}
+                  {item.headers && Object.keys(item.headers).length > 0 && (
+                    <div>
+                      <span className="text-muted-foreground font-medium">Request-Headers:</span>
+                      <div className="mt-2 bg-muted/30 rounded p-2 font-mono text-xs">
+                        {Object.entries(item.headers).map(([key, value]) => (
+                          <div key={key} className="flex gap-2">
+                            <span className="text-muted-foreground">{key}:</span>
+                            <span className="break-all">{value}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
               </div>
             )}
           </Card>
