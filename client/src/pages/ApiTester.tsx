@@ -24,6 +24,13 @@ interface Response {
   url?: string;
   method?: string;
   headers?: Record<string, string>;
+  status?: number;
+  statusText?: string;
+  ok?: boolean;
+  responseHeaders?: Record<string, string>;
+  duration?: number;
+  rawBody?: string;
+  errorType?: 'network' | 'cors' | 'timeout' | 'parse' | 'server';
 }
 
 const STORAGE_KEY = "api-tester-responses";
@@ -84,6 +91,8 @@ export default function ApiTester() {
       payload: payload || null,
     });
 
+    const startTime = performance.now();
+
     try {
       const fetchOptions: RequestInit = {
         method,
@@ -95,12 +104,26 @@ export default function ApiTester() {
       }
 
       const response = await fetch(url, fetchOptions);
+      const duration = Math.round(performance.now() - startTime);
+      
+      const responseHeaders: Record<string, string> = {};
+      response.headers.forEach((value, key) => {
+        responseHeaders[key] = value;
+      });
+
+      const rawBody = await response.text();
       let data: T;
+      let errorType: 'parse' | 'server' | undefined;
 
       try {
-        data = await response.json();
+        data = JSON.parse(rawBody) as T;
       } catch {
-        data = { M: "Ungültige JSON-Antwort vom Server" } as T;
+        data = { M: "Ungültige JSON-Antwort vom Server", rawBody } as T;
+        errorType = 'parse';
+      }
+
+      if (!response.ok && !errorType) {
+        errorType = 'server';
       }
 
       const timestamp = new Date().toLocaleString("de-DE");
@@ -112,13 +135,37 @@ export default function ApiTester() {
         url,
         method,
         headers,
+        status: response.status,
+        statusText: response.statusText,
+        ok: response.ok,
+        responseHeaders,
+        duration,
+        rawBody,
+        errorType,
       }]);
       setCurrentRequest(null);
       setActiveTab("responses");
 
       return data;
     } catch (error) {
-      const errorResponse = { M: "Netzwerkfehler: " + (error as Error).message };
+      const duration = Math.round(performance.now() - startTime);
+      const err = error as Error;
+      
+      let errorType: 'network' | 'cors' | 'timeout' = 'network';
+      let errorMessage = "Netzwerkfehler: " + err.message;
+
+      if (err.name === 'TypeError' && err.message.includes('fetch')) {
+        errorType = 'cors';
+        errorMessage = "CORS-Fehler: Server erlaubt keine Cross-Origin Requests. Prüfen Sie die Server-Konfiguration (Access-Control-Allow-Origin Header).";
+      } else if (err.message.includes('timeout') || err.message.includes('aborted')) {
+        errorType = 'timeout';
+        errorMessage = "Timeout: Server antwortet nicht. Prüfen Sie ob die API erreichbar ist.";
+      } else if (err.message.includes('Failed to fetch')) {
+        errorType = 'network';
+        errorMessage = "Netzwerkfehler: Server nicht erreichbar. Mögliche Ursachen:\n• Server ist offline\n• CORS nicht konfiguriert\n• Netzwerkverbindung unterbrochen\n• Firewall blockiert die Anfrage";
+      }
+
+      const errorResponse = { M: errorMessage };
       const timestamp = new Date().toLocaleString("de-DE");
       setResponses(prev => [...prev, { 
         endpoint, 
@@ -128,6 +175,8 @@ export default function ApiTester() {
         url,
         method,
         headers,
+        duration,
+        errorType,
       }]);
       setCurrentRequest(null);
       setActiveTab("responses");

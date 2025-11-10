@@ -1,8 +1,10 @@
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { CheckCircle, XCircle, AlertCircle, Download, Trash2 } from "lucide-react";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { CheckCircle, XCircle, AlertCircle, Download, Trash2, ChevronDown, Copy, Check, Clock, Server } from "lucide-react";
 import { ERROR_CODES } from "@shared/api-types";
+import { useState } from "react";
 
 interface Response {
   request: any;
@@ -12,11 +14,144 @@ interface Response {
   url?: string;
   method?: string;
   headers?: Record<string, string>;
+  status?: number;
+  statusText?: string;
+  ok?: boolean;
+  responseHeaders?: Record<string, string>;
+  duration?: number;
+  rawBody?: string;
+  errorType?: 'network' | 'cors' | 'timeout' | 'parse' | 'server';
 }
 
 interface Props {
   responses: Response[];
   onClear?: () => void;
+}
+
+function DebugInfoItem({ item }: { item: Response }) {
+  const [copiedRaw, setCopiedRaw] = useState(false);
+  const [isOpen, setIsOpen] = useState(false);
+
+  const copyRawBody = async () => {
+    if (item.rawBody) {
+      await navigator.clipboard.writeText(item.rawBody);
+      setCopiedRaw(true);
+      setTimeout(() => setCopiedRaw(false), 2000);
+    }
+  };
+
+  const getErrorTypeInfo = (type?: string) => {
+    switch (type) {
+      case 'cors':
+        return { label: 'CORS-Fehler', variant: 'destructive' as const, desc: 'Cross-Origin Request blockiert' };
+      case 'network':
+        return { label: 'Netzwerk-Fehler', variant: 'destructive' as const, desc: 'Server nicht erreichbar' };
+      case 'timeout':
+        return { label: 'Timeout', variant: 'destructive' as const, desc: 'Server antwortet nicht' };
+      case 'parse':
+        return { label: 'Parse-Fehler', variant: 'secondary' as const, desc: 'Ungültige JSON-Antwort' };
+      case 'server':
+        return { label: 'Server-Fehler', variant: 'destructive' as const, desc: 'HTTP-Fehler vom Server' };
+      default:
+        return null;
+    }
+  };
+
+  const errorInfo = getErrorTypeInfo(item.errorType);
+  const hasDebugInfo = item.status || item.duration || item.responseHeaders || item.rawBody || item.errorType;
+
+  if (!hasDebugInfo) return null;
+
+  return (
+    <Collapsible open={isOpen} onOpenChange={setIsOpen} className="mt-4 pt-4 border-t">
+      <CollapsibleTrigger className="flex items-center justify-between w-full group">
+        <h4 className="text-sm font-medium text-muted-foreground">Erweiterte Debug-Informationen</h4>
+        <ChevronDown className={`h-4 w-4 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+      </CollapsibleTrigger>
+      
+      <CollapsibleContent className="mt-3 space-y-3">
+        <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+          {item.status && (
+            <div className="space-y-1">
+              <span className="text-xs text-muted-foreground">HTTP Status</span>
+              <div className="flex items-center gap-2">
+                <Badge variant={item.ok ? "default" : "destructive"} className="font-mono">
+                  {item.status}
+                </Badge>
+                {item.statusText && (
+                  <span className="text-xs text-muted-foreground">{item.statusText}</span>
+                )}
+              </div>
+            </div>
+          )}
+          
+          {item.duration !== undefined && (
+            <div className="space-y-1">
+              <span className="text-xs text-muted-foreground">Response-Zeit</span>
+              <div className="flex items-center gap-2">
+                <Clock className="h-4 w-4 text-muted-foreground" />
+                <span className="text-sm font-mono">{item.duration}ms</span>
+              </div>
+            </div>
+          )}
+
+          {errorInfo && (
+            <div className="space-y-1">
+              <span className="text-xs text-muted-foreground">Fehlertyp</span>
+              <div className="space-y-1">
+                <Badge variant={errorInfo.variant}>{errorInfo.label}</Badge>
+                <p className="text-xs text-muted-foreground">{errorInfo.desc}</p>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {item.responseHeaders && Object.keys(item.responseHeaders).length > 0 && (
+          <div className="space-y-2">
+            <span className="text-sm font-medium text-muted-foreground">Response-Headers</span>
+            <div className="bg-muted/30 rounded p-3 space-y-1">
+              {Object.entries(item.responseHeaders).map(([key, value]) => (
+                <div key={key} className="flex gap-2 text-xs font-mono">
+                  <span className="text-muted-foreground min-w-40">{key}:</span>
+                  <span className="break-all">{value}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {item.rawBody && (
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-sm font-medium text-muted-foreground">Raw Response Body</span>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={copyRawBody}
+                className="h-7 gap-2"
+                data-testid="button-copy-raw-body"
+              >
+                {copiedRaw ? (
+                  <>
+                    <Check className="h-3 w-3" />
+                    Kopiert
+                  </>
+                ) : (
+                  <>
+                    <Copy className="h-3 w-3" />
+                    Kopieren
+                  </>
+                )}
+              </Button>
+            </div>
+            <div className="bg-muted/30 rounded p-3 max-h-60 overflow-auto">
+              <pre className="text-xs font-mono whitespace-pre-wrap break-all">{item.rawBody}</pre>
+            </div>
+          </div>
+        )}
+      </CollapsibleContent>
+    </Collapsible>
+  );
 }
 
 export function ResponseViewer({ responses, onClear }: Props) {
@@ -174,7 +309,7 @@ export function ResponseViewer({ responses, onClear }: Props) {
 
             {(item.url || item.method || item.headers) && (
               <div className="mt-4 pt-4 border-t">
-                <h4 className="text-sm font-medium text-muted-foreground mb-3">Debug-Informationen</h4>
+                <h4 className="text-sm font-medium text-muted-foreground mb-3">Request-Details</h4>
                 <div className="space-y-2 text-xs">
                   {item.method && (
                     <div className="flex gap-2">
@@ -204,6 +339,8 @@ export function ResponseViewer({ responses, onClear }: Props) {
                 </div>
               </div>
             )}
+
+            <DebugInfoItem item={item} />
           </Card>
         );
       })}
