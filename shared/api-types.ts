@@ -157,3 +157,217 @@ export const WHERE_TO_PUT_TYPES = {
   4: "Gruppe",
   9: "Öffentlich",
 };
+
+export interface ProfileSearchRequest {
+  A: string;
+  Q?: string;
+  U?: string;
+  I?: number;
+}
+
+export interface ProfileSearchResponse {
+  RC: number;
+  M: string;
+  D?: Array<{
+    I: number;
+    U: string;
+    N?: string;
+    A?: string;
+  }>;
+}
+
+export interface ProfileModifyRequest {
+  A: string;
+  N?: string;
+  D?: string;
+  A_URL?: string;
+  C_URL?: string;
+}
+
+export interface ProfileModifyResponse {
+  RC: number;
+  M: string;
+}
+
+export interface BlogListRequest {
+  A: string;
+  Q?: string;
+  O?: number;
+  L?: number;
+}
+
+export interface BlogListResponse {
+  RC: number;
+  M: string;
+  D?: Array<{
+    I: number;
+    N: string;
+    D?: string;
+    C?: number;
+  }>;
+}
+
+export interface BlogAddRequest {
+  A: string;
+  N: string;
+  D?: string;
+  P?: number;
+}
+
+export interface BlogAddResponse {
+  RC: number;
+  M: string;
+  I?: number;
+}
+
+export interface BlogEditRequest {
+  A: string;
+  I: number;
+  N?: string;
+  D?: string;
+  P?: number;
+}
+
+export interface BlogEditResponse {
+  RC: number;
+  M: string;
+}
+
+export interface GroupListRequest {
+  A: string;
+  Q?: string;
+  O?: number;
+  L?: number;
+}
+
+export interface GroupListResponse {
+  RC: number;
+  M: string;
+  D?: Array<{
+    I: number;
+    N: string;
+    D?: string;
+    M?: number;
+  }>;
+}
+
+export interface GroupAddRequest {
+  A: string;
+  N: string;
+  D?: string;
+  P?: number;
+}
+
+export interface GroupAddResponse {
+  RC: number;
+  M: string;
+  I?: number;
+}
+
+export interface GroupEditRequest {
+  A: string;
+  I: number;
+  N?: string;
+  D?: string;
+  P?: number;
+}
+
+export interface GroupEditResponse {
+  RC: number;
+  M: string;
+}
+
+export interface FriendListRequest {
+  A: string;
+  O?: number;
+  L?: number;
+}
+
+export interface FriendListResponse {
+  RC: number;
+  M: string;
+  D?: Array<{
+    I: number;
+    U: string;
+    N?: string;
+    S?: string;
+  }>;
+}
+
+export interface FriendAddRequest {
+  A: string;
+  U?: string;
+  I?: number;
+  M?: string;
+}
+
+export interface FriendAddResponse {
+  RC: number;
+  M: string;
+}
+
+export interface FriendEditRequest {
+  A: string;
+  I: number;
+  A_TYPE?: string;
+}
+
+export interface FriendEditResponse {
+  RC: number;
+  M: string;
+}
+
+export interface TagListRequest {
+  A: string;
+  Q?: string;
+}
+
+export interface TagListResponse {
+  RC: number;
+  M: string;
+  D?: Array<{
+    I: number;
+    N: string;
+    C?: number;
+  }>;
+}
+
+export interface TagAddRequest {
+  A: string;
+  N: string;
+}
+
+export interface TagAddResponse {
+  RC: number;
+  M: string;
+  I?: number;
+}
+
+export interface TagEditRequest {
+  A: string;
+  I: number;
+  N?: string;
+}
+
+export interface TagEditResponse {
+  RC: number;
+  M: string;
+}
+
+export interface PostEditRequest {
+  A: string;
+  I: string;
+  C?: string | File;
+  N?: string;
+  D?: string;
+  M?: string;
+  P?: Record<string, number[]>;
+  S?: Record<string, number[] | string>;
+  W?: Record<string, number[]>;
+  T?: (string | number)[];
+}
+
+export interface PostEditResponse {
+  RC: number;
+  M: string;
+}

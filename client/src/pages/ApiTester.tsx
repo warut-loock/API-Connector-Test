@@ -1,11 +1,16 @@
 import { useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Shield, FileText, Eye } from "lucide-react";
+import { Shield, FileText, Eye, User, BookOpen, Users, UserPlus, Tag } from "lucide-react";
 import { RegistrationForm } from "@/components/RegistrationForm";
 import { EmailConfirmation } from "@/components/EmailConfirmation";
 import { LoginForm } from "@/components/LoginForm";
 import { TokenRefreshForm } from "@/components/TokenRefreshForm";
 import { PostContentForm } from "@/components/PostContentForm";
+import { ProfileForm } from "@/components/ProfileForm";
+import { BlogForm } from "@/components/BlogForm";
+import { GroupForm } from "@/components/GroupForm";
+import { FriendsForm } from "@/components/FriendsForm";
+import { TagsForm } from "@/components/TagsForm";
 import { ResponseViewer } from "@/components/ResponseViewer";
 
 interface Response {
@@ -43,18 +48,38 @@ export default function ApiTester() {
 
       <div className="max-w-6xl mx-auto px-4 md:px-6 py-8">
         <Tabs defaultValue="auth" className="space-y-6">
-          <TabsList className="grid w-full grid-cols-3" data-testid="tabs-navigation">
-            <TabsTrigger value="auth" className="flex items-center gap-2" data-testid="tab-auth">
+          <TabsList className="grid w-full grid-cols-4 lg:grid-cols-8 gap-1" data-testid="tabs-navigation">
+            <TabsTrigger value="auth" className="flex items-center gap-2" data-testid="tab-main-auth">
               <Shield className="h-4 w-4" />
-              Authentifizierung
+              <span className="hidden sm:inline">Auth</span>
             </TabsTrigger>
-            <TabsTrigger value="post" className="flex items-center gap-2" data-testid="tab-post">
+            <TabsTrigger value="post" className="flex items-center gap-2" data-testid="tab-main-post">
               <FileText className="h-4 w-4" />
-              Inhalt posten
+              <span className="hidden sm:inline">Post</span>
             </TabsTrigger>
-            <TabsTrigger value="responses" className="flex items-center gap-2" data-testid="tab-responses">
+            <TabsTrigger value="profile" className="flex items-center gap-2" data-testid="tab-main-profile">
+              <User className="h-4 w-4" />
+              <span className="hidden sm:inline">Profil</span>
+            </TabsTrigger>
+            <TabsTrigger value="blog" className="flex items-center gap-2" data-testid="tab-main-blog">
+              <BookOpen className="h-4 w-4" />
+              <span className="hidden sm:inline">Blog</span>
+            </TabsTrigger>
+            <TabsTrigger value="group" className="flex items-center gap-2" data-testid="tab-main-group">
+              <Users className="h-4 w-4" />
+              <span className="hidden sm:inline">Gruppe</span>
+            </TabsTrigger>
+            <TabsTrigger value="friends" className="flex items-center gap-2" data-testid="tab-main-friends">
+              <UserPlus className="h-4 w-4" />
+              <span className="hidden sm:inline">Freunde</span>
+            </TabsTrigger>
+            <TabsTrigger value="tags" className="flex items-center gap-2" data-testid="tab-main-tags">
+              <Tag className="h-4 w-4" />
+              <span className="hidden sm:inline">Tags</span>
+            </TabsTrigger>
+            <TabsTrigger value="responses" className="flex items-center gap-2" data-testid="tab-main-responses">
               <Eye className="h-4 w-4" />
-              Antworten ({responses.length})
+              <span className="hidden sm:inline">({responses.length})</span>
             </TabsTrigger>
           </TabsList>
 
@@ -91,6 +116,51 @@ export default function ApiTester() {
             <PostContentForm
               onResponse={(response, request) =>
                 addResponse("/PC", request, response)
+              }
+              authToken={authToken}
+            />
+          </TabsContent>
+
+          <TabsContent value="profile" className="space-y-6">
+            <ProfileForm
+              onResponse={(response, request, endpoint) =>
+                addResponse(endpoint, request, response)
+              }
+              authToken={authToken}
+            />
+          </TabsContent>
+
+          <TabsContent value="blog" className="space-y-6">
+            <BlogForm
+              onResponse={(response, request, endpoint) =>
+                addResponse(endpoint, request, response)
+              }
+              authToken={authToken}
+            />
+          </TabsContent>
+
+          <TabsContent value="group" className="space-y-6">
+            <GroupForm
+              onResponse={(response, request, endpoint) =>
+                addResponse(endpoint, request, response)
+              }
+              authToken={authToken}
+            />
+          </TabsContent>
+
+          <TabsContent value="friends" className="space-y-6">
+            <FriendsForm
+              onResponse={(response, request, endpoint) =>
+                addResponse(endpoint, request, response)
+              }
+              authToken={authToken}
+            />
+          </TabsContent>
+
+          <TabsContent value="tags" className="space-y-6">
+            <TagsForm
+              onResponse={(response, request, endpoint) =>
+                addResponse(endpoint, request, response)
               }
               authToken={authToken}
             />
